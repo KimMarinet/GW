@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  app:
+    container_name: vtgroupware-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      # 컨테이너 내부에서 호스트 머신(기존 gwDB, 포트 3306)에 접근하려면 host.docker.internal을 사용
+      - DATABASE_URL=mysql://root:v7015@host.docker.internal:3306/vt_groupware

@@ -1,0 +1,107 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. 조직 및 계정 관리
+model Employee {
+  employee_id  Int      @id @default(autoincrement())
+  login_id     String   @unique
+  password     String
+  name         String
+  email        String?  @unique
+  dept_id      Int
+  position_id  Int
+  
+  // 관계 설정
+  department   Department @relation(fields: [dept_id], references: [dept_id])
+  position     Position   @relation(fields: [position_id], references: [position_id])
+  attendances  Attendance[]
+  leaves       Leave[]
+  posts        Post[]
+  schedules    Schedule[]
+
+  createdAt    DateTime @default(now())
+  refreshTokens RefreshToken[]
+}
+
+model Department {
+  dept_id        Int        @id @default(autoincrement())
+  dept_name      String
+  parent_dept_id Int?
+  
+  // 관계 및 셀프 참조 (조직도)
+  parent         Department? @relation("DeptToDept", fields: [parent_dept_id], references: [dept_id])
+  children       Department[] @relation("DeptToDept")
+  employees      Employee[]
+}
+
+model Position {
+  position_id   Int        @id @default(autoincrement())
+  position_name String
+  employees     Employee[]
+}
+
+// 2. 근태 및 인사 관리 (요청 조건 반영)
+model Attendance {
+  attendance_id Int      @id @default(autoincrement())
+  employee_id   Int
+  work_date     DateTime @db.Date
+  is_present    Boolean  @default(false) // 출근 여부만 파악 (True/False)
+
+  employee      Employee @relation(fields: [employee_id], references: [employee_id])
+
+  @@unique([employee_id, work_date]) // 동일 사원이 같은 날 중복 기록 방지
+}
+
+model Leave {
+  leave_id     Int      @id @default(autoincrement())
+  employee_id  Int
+  leave_type   String
+  start_date   DateTime
+  end_date     DateTime
+  
+  employee     Employee @relation(fields: [employee_id], references: [employee_id])
+}
+
+// 3. 협업 도구
+model Post {
+  post_id    Int      @id @default(autoincrement())
+  title      String
+  content    String   @db.Text
+  author_id  Int
+  createdAt  DateTime @default(now())
+  
+  author     Employee @relation(fields: [author_id], references: [employee_id])
+}
+
+model Schedule {
+  schedule_id Int      @id @default(autoincrement())
+  title       String
+  start_at    DateTime
+  end_at      DateTime
+  employee_id Int
+  
+  creator     Employee @relation(fields: [employee_id], references: [employee_id])
+}
+
+model RefreshToken {
+  id          Int      @id @default(autoincrement())
+  token       String   @unique
+  employee_id Int
+  expiresAt   DateTime
+  revoked     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  employee    Employee @relation(fields: [employee_id], references: [employee_id])
+}
